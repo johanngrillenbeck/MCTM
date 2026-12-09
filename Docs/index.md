@@ -149,11 +149,37 @@ Best used as a shortcut in your main toolbar to deactivate a track group.
 You only have to select one track of the group, it will toggle activation and visibility for all of them.
 It also enables or disables the corresponding VE Pro channel for the selected groups.
 
-### Freeze M to A
-Freeze the audio track(s) of the selected group(s), mute and lock the MIDI items, hide the `M` track, and show the `A` track in the TCP.
+### Freeze tracks
+Freeze selected external instrument groups and native tracks in one multichannel render pass.
 
-### Unfreeze A and restore M
-Reverse the freeze: unfreeze the audio track(s), unmute and unlock the MIDI items, hide the `A` track, and show the `M` track in the TCP.
+- Selecting an `A` or `M` track freezes the group's `A` return track(s), mutes and locks the `M` items, hides the `M` track, and shows the `A` track in the TCP.
+- Selecting an `N` track, an unprefixed track, or a `B`/`FX` track freezes it as a whole native track. `B`/`FX` tracks require one confirmation prompt first. An `N` track without an instrument is skipped with a console warning.
+- `D` and `CTRL` tracks are skipped.
+- Tracks that are already frozen are skipped.
+
+The previous `Freeze M to A` action remains available as an external-group-only compatibility wrapper. It uses the same D/CTRL and frozen-state skip rules as the unified action.
+
+#### TODO: Optional "Keep FX online" smart freeze (not implemented)
+
+The current unified freeze uses REAPER's native multichannel freeze (`40877`) for every target and renders the whole track, including its FX. The old Smart Freeze script additionally detected the last VST instrument in a native track's FX chain, moved all FX after that instrument to a temporary hidden track, froze the signal up to the instrument, and then restored those FX. That kept post-instrument processing such as EQ or reverb online and editable.
+
+Future enhancement:
+
+- Add a per-run confirmation: **"Keep FX online?" -> Yes / No**.
+- **Yes:** before freezing, move post-instrument FX on native (`N`, no-prefix, confirmed `B`/`FX`) tracks to temporary tracks and restore them afterward. For external `A` returns, move the `A` track's entire FX chain aside before the `M` to `A` freeze and restore it afterward, so all FX on the `A` track stay online and editable. Then freeze all targets in one native multichannel pass.
+- **No:** keep the current behavior and render the whole track, including FX.
+- **Unfreeze:** verify the interaction with REAPER's saved frozen state. REAPER restores the track state captured at freeze time; if FX were moved aside and restored after freezing, that saved state may not include them. If necessary, move those FX aside again before unfreezing and restore them afterward.
+
+This is intentionally deferred. The current implementation does not move FX or change render/tail settings.
+
+### Unfreeze tracks
+Unfreeze selected external groups and native tracks.
+
+- Selecting an `A` or `M` track unfreezes the group's frozen `A` return track(s), unmutes and unlocks the `M` items, hides the `A` track, and shows the `M` track in the TCP.
+- Selecting an `N`, unprefixed, or `B`/`FX` track unfreezes it if it is currently frozen. Unfrozen native targets are skipped.
+- `D` and `CTRL` tracks are skipped.
+
+The previous `Unfreeze A and restore M` action remains available as an external-group-only compatibility wrapper. It uses the same D/CTRL and frozen-state skip rules as the unified action.
 
 ### Toggle Track Pair Visibility
 Toggle TCP visibility for MIDI/audio instrument pair to bring up the one that is currently hidden from the pair or hide the one that is selected.
@@ -200,6 +226,7 @@ Key functions:
 - `parse(label)` -> { prefixes = {...}, name = "..." }
 - `findPairs(tracks, opts)` -> table with key = canonical name -> { name=..., audio=label?, midi=label?, ctrl=label?, disabled=bool }
 - `is_audio(parsed)`, `is_midi(parsed)`, `is_ctrl(parsed)`, `is_disabled(parsed)`
+- `is_native(parsed)`, `is_bus(parsed)`, `is_fx(parsed)`
 - `format_label(prefixes, name)`
 
 Examples:
@@ -208,10 +235,22 @@ Examples:
 
 - `M Violin` -> prefixes = {"M"}, name = "Violin"
 - `D M Viola` -> prefixes = {"D","M"}, name = "Viola" (normally ignored)
+- `N Violin` -> prefixes = {"N"}, name = "Violin"
+- `B Strings` -> prefixes = {"B"}, name = "Strings"
+- `FX Reverb` -> prefixes = {"FX"}, name = "Reverb"
 - `CTRL VEHost` -> prefixes = {"CTRL"}, name = "VEHost"
 
 2) findPairs:
 Returns a table that, for each instrument, provides the existing track labels for audio/MIDI/CTRL and indicates whether it is `disabled`.
+
+### `jg_MCTM_Freeze.lua`
+
+Shared freeze/unfreeze logic used by the unified actions and the external-group compatibility wrappers.
+
+Key functions:
+
+- `freeze_selected()` / `unfreeze_selected()` -> unified A/M + native paths
+- `freeze_external_selected()` / `unfreeze_external_selected()` -> external-group-only compatibility path
 
 ### `jg_MCTM_VEPro.lua`
 

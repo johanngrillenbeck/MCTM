@@ -8,12 +8,15 @@ This repository contains Lua scripts for REAPER to manage large orchestral templ
 - **Core libraries**:
   - `jg_MCTM_Helper.lua` (aliased as `mctm`): parsing, identification, and stable formatting.
     - `parse(label)` → `{ prefixes = {...}, name = "..." }`
-    - `is_audio()/is_midi()/is_ctrl()/is_disabled()` → boolean
+    - `is_audio()/is_midi()/is_ctrl()/is_disabled()/is_native()/is_bus()/is_fx()` → boolean
     - `findPairs(tracks, opts)` → helper for strict 1:1 A/M instruments (legacy/pair-based reasoning)
     - `format_label(prefixes, name)` → string
   - `jg_MCTM_VEPro.lua`: VE Pro API client, channel resolver, enable/disable, and sync.
     - `probe()`, `resolve(midi_track, base_name)`, `read_channel(instance_id, channel_id)`
     - `set_enabled(instance_id, channel_id, desired)`, `sync(jobs, { dry_run = ... })`
+  - `jg_MCTM_Freeze.lua`: shared freeze/unfreeze logic for external `A`/`M` groups and native/whole-track targets.
+    - `freeze_selected()`, `unfreeze_selected()`: unified paths used by `jg_MCTM_Freeze tracks.lua` and `jg_MCTM_Unfreeze tracks.lua`.
+    - `freeze_external_selected()`, `unfreeze_external_selected()`: compatibility paths used by `jg_MCTM_Freeze M to A.lua` and `jg_MCTM_Unfreeze A and restore M.lua`.
   - `jg_MCTM_JSON.lua`: small JSON decoder used by the VE Pro module.
 - **Track groups (current model)**: An "instrument" is treated as a *track group*: one MIDI track plus one or more audio return tracks.
   - 1:1 instruments: one `M` + one `A`
@@ -29,6 +32,8 @@ This repository contains Lua scripts for REAPER to manage large orchestral templ
 ## Prefix Conventions
 - `A`: audio track
 - `M`: MIDI track
+- `N`: native track (VSTi hosted directly on the track)
+- `B`: bus track
 - `D`: disabled (ignored by functions unless explicitly included)
 - `CTRL`: controller/host track (e.g., VEPro instance)
 - `FX`: effects return track (needs audio track return from VEpro Instance but no MIDI)

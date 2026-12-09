@@ -1,6 +1,6 @@
 -- jg_MCTM_Helper.lua
 -- Helper for Media Composer Template Manager (MCTM)
--- Parses track prefixes and finds audio/midi/ctrl pairs.
+-- Parses track prefixes and finds audio/midi/ctrl/native/bus/fx pairs.
 
 local M = {}
 
@@ -13,6 +13,9 @@ local valid_prefixes = {
   ["M"] = true,
   ["D"] = true,
   ["CTRL"] = true,
+  ["N"] = true,
+  ["B"] = true,
+  ["FX"] = true,
 }
 
 -- Parse a track label using space-separated tokens only.
@@ -60,6 +63,9 @@ function M.is_disabled(parsed) return M.has_prefix(parsed, "D") end
 function M.is_audio(parsed) return M.has_prefix(parsed, "A") end
 function M.is_midi(parsed) return M.has_prefix(parsed, "M") end
 function M.is_ctrl(parsed) return M.has_prefix(parsed, "CTRL") end
+function M.is_native(parsed) return M.has_prefix(parsed, "N") end
+function M.is_bus(parsed) return M.has_prefix(parsed, "B") end
+function M.is_fx(parsed) return M.has_prefix(parsed, "FX") end
 
 local function canonical(name)
   if not name then return "" end
