@@ -10,6 +10,7 @@
 --
 -- Freeze uses REAPER's multichannel freeze (40877) once for all render targets.
 -- Unfreeze uses REAPER's unfreeze (41644) once for all frozen targets.
+-- Routine console output is controlled by M.set_debug(); errors always print.
 --
 -- TODO (future): optional "Keep FX online" smart freeze. See README.md and
 -- Docs/index.md for the deferred design.
@@ -24,6 +25,22 @@ end
 local FREEZE_ACTION_ID = 40877
 local UNFREEZE_ACTION_ID = 41644
 local UNSELECT_ALL_ACTION_ID = 40297
+
+local debug_enabled = false
+
+local function log_debug(message)
+    if debug_enabled then
+        reaper.ShowConsoleMsg(message)
+    end
+end
+
+local function log_error(message)
+    reaper.ShowConsoleMsg(message)
+end
+
+function M.set_debug(enabled)
+    debug_enabled = enabled and true or false
+end
 
 local function trim(s)
     return (tostring(s or ''):gsub('^%s+', ''):gsub('%s+$', ''))
@@ -278,24 +295,37 @@ local function apply_external_unfreeze_state(group_order)
     end
 end
 
+local always_visible_skip_reasons = {
+    ['N track without instrument'] = true,
+    ['no A return in group'] = true,
+}
+
 local function report_skipped(skipped)
     if #skipped == 0 then
         return
     end
 
+    -- Debug shows every skip reason; otherwise only the actionable warnings.
     local lines = { '[MCTM] Skipped tracks:' }
     for _, entry in ipairs(skipped) do
-        local name = entry.name
-        if name == '' then
-            name = '<unnamed>'
+        if debug_enabled or always_visible_skip_reasons[entry.reason] then
+            local name = entry.name
+            if name == '' then
+                name = '<unnamed>'
+            end
+            lines[#lines + 1] = string.format('  - %s (%s)', name, entry.reason)
         end
-        lines[#lines + 1] = string.format('  - %s (%s)', name, entry.reason)
     end
+
+    if #lines == 1 then
+        return
+    end
+
     reaper.ShowConsoleMsg(table.concat(lines, '\n') .. '\n')
 end
 
 local function report_result(action, render_count, group_count)
-    reaper.ShowConsoleMsg(string.format(
+    log_debug(string.format(
         '[MCTM] %s: %d target(s), %d external group(s).\n',
         action,
         render_count,
@@ -331,10 +361,10 @@ local function run_with_undo(block_name, original_selection, fn)
     reaper.Undo_EndBlock(block_name, -1)
 
     if not ok_run then
-        reaper.ShowConsoleMsg('[MCTM] ' .. tostring(err) .. '\n')
+        log_error('[MCTM] ' .. tostring(err) .. '\n')
     end
     if not ok_restore then
-        reaper.ShowConsoleMsg('[MCTM] Could not restore track selection: ' .. tostring(restore_err) .. '\n')
+        log_error('[MCTM] Could not restore track selection: ' .. tostring(restore_err) .. '\n')
     end
 
     return ok_run

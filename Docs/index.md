@@ -181,6 +181,8 @@ Unfreeze selected external groups and native tracks.
 
 The previous `Unfreeze A and restore M` action remains available as an external-group-only compatibility wrapper. It uses the same D/CTRL and frozen-state skip rules as the unified action.
 
+> **Debug output:** All four freeze/unfreeze actions have `DEBUG = false` at the top of the script. Set it to `true` for console diagnostics. Errors and the actionable warnings (`N` track without instrument, group without an `A` return) are always printed.
+
 ### Toggle Track Pair Visibility
 Toggle TCP visibility for MIDI/audio instrument pair to bring up the one that is currently hidden from the pair or hide the one that is selected.
 
@@ -251,6 +253,7 @@ Key functions:
 
 - `freeze_selected()` / `unfreeze_selected()` -> unified A/M + native paths
 - `freeze_external_selected()` / `unfreeze_external_selected()` -> external-group-only compatibility path
+- `set_debug(enabled)` -> toggles routine console output
 
 ### `jg_MCTM_VEPro.lua`
 

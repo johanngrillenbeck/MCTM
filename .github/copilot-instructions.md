@@ -17,6 +17,7 @@ This repository contains Lua scripts for REAPER to manage large orchestral templ
   - `jg_MCTM_Freeze.lua`: shared freeze/unfreeze logic for external `A`/`M` groups and native/whole-track targets.
     - `freeze_selected()`, `unfreeze_selected()`: unified paths used by `jg_MCTM_Freeze tracks.lua` and `jg_MCTM_Unfreeze tracks.lua`.
     - `freeze_external_selected()`, `unfreeze_external_selected()`: compatibility paths used by `jg_MCTM_Freeze M to A.lua` and `jg_MCTM_Unfreeze A and restore M.lua`.
+    - Routine console output is off unless the action calls `set_debug(true)`; errors and actionable skip warnings always print.
   - `jg_MCTM_JSON.lua`: small JSON decoder used by the VE Pro module.
 - **Track groups (current model)**: An "instrument" is treated as a *track group*: one MIDI track plus one or more audio return tracks.
   - 1:1 instruments: one `M` + one `A`

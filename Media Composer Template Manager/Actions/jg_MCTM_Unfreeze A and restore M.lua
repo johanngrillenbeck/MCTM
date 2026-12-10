@@ -16,6 +16,10 @@ Logic:
     - Show the track in TCP and hide it in MCP.
 ]]
 
+-- Set to true for verbose console diagnostics.
+-- Errors and actionable warnings always print.
+local DEBUG = false
+
 local function add_script_dir_to_package_path()
     local info = debug.getinfo(1, 'S')
     if not info or not info.source then return end
@@ -42,6 +46,8 @@ if not ok or not F then
     reaper.ShowConsoleMsg('Could not require jg_MCTM_Freeze.lua\n' .. tostring(F) .. '\n')
     return
 end
+
+F.set_debug(DEBUG)
 
 local ok_run, err = pcall(F.unfreeze_external_selected)
 if not ok_run then
