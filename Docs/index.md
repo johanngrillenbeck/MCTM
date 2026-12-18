@@ -194,6 +194,18 @@ Toggle TCP visibility for all MIDI (`M`) tracks in the project to quickly declut
 
 ## VE Pro tools
 
+### CTRLVE set offline / bring online
+Vienna Ensemble Pro looks for its preserved instances only when the plugin starts up. If you start VEpro after REAPER, or open a template before the VEpro server is running, every `CTRLVE` track stays disconnected and you would normally have to connect each instance by hand.
+
+These two actions give the plugins a fresh start without restarting anything:
+
+- `CTRLVE set offline` takes the `Vienna Ensemble Pro` plugin on every `CTRLVE` track offline.
+- `CTRLVE bring online` brings all of them back online.
+
+Offline is not the same as bypass: REAPER fully unloads the plugin, and bringing it back online makes it search for its preserved instance again, just like a normal startup. So when the instances are disconnected, run `CTRLVE set offline` and then `CTRLVE bring online` once; they reconnect by themselves. No track selection is needed; both actions always scan every `CTRLVE` track in the project.
+
+This is also useful for templates that are pre-wired for VEpro but not always needed. Keep the `CTRLVE` plugins offline and the project opens without trying to connect to VEpro at all. When you do need the external instruments, run `CTRLVE bring online` and everything hooks up again.
+
 ### VEPro selftest
 Read-only diagnostic. Scans every `M` track and resolves its VE Pro instance, MIDI bus, instrument channel, title, and enabled state. It reports confidence classes such as `MATCH`, `PREFIX-DROPPED`, `RENAMED`, `NO_SEND`, `NO_CHANNEL`, and `AMBIGUOUS_CHANNEL`.
 
@@ -254,6 +266,14 @@ Key functions:
 - `freeze_selected()` / `unfreeze_selected()` -> unified A/M + native paths
 - `freeze_external_selected()` / `unfreeze_external_selected()` -> external-group-only compatibility path
 - `set_debug(enabled)` -> toggles routine console output
+
+### `jg_MCTM_CTRLVE.lua`
+
+Shared offline/online switch for the `Vienna Ensemble Pro` plugin on `CTRLVE` tracks.
+
+Key functions:
+
+- `set_offline()` / `bring_online()` -> take the plugin offline or bring it back online on every `CTRLVE` track
 
 ### `jg_MCTM_VEPro.lua`
 
