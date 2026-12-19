@@ -137,12 +137,16 @@ Apply Selection also reconciles the corresponding VE Pro channels:
 - unchecked groups are disabled,
 - already-correct channels are left alone.
 
-The VE Pro work happens after the REAPER undo block and UI freeze, so track changes remain undoable and are not mixed with external state.
+After applying, the `Vienna Ensemble Pro` plugins on the `CTRLVE` tracks are synchronized too: instances needed by at least one active `M` track (found through the `M` track's sends) are brought online, and instances with no active `M` track referencing them are taken offline to save CPU.
+
+The VE Pro channel work happens after the REAPER undo block and UI freeze, so track changes remain undoable and are not mixed with external state. The `CTRLVE` online/offline sync uses REAPER's FX state and does not need the VE Pro API or CLI.
 
 ### Toggle D Prefix and Visibility for track pair
 Best used as a shortcut in your main toolbar to deactivate a track group.
 You only have to select one track of the group, it will toggle activation and visibility for all of them.
 It also enables or disables the corresponding VE Pro channel for the selected groups.
+
+After toggling, it reconciles the `CTRLVE` plugins: `CTRLVE` tracks needed by an active `M` track (found through the `M` track's sends) are brought online, and `CTRLVE` tracks with no active `M` track referencing them are taken offline. This uses REAPER's FX offline/online state and does not call the VE Pro API or CLI.
 
 ### Freeze tracks
 Freeze selected external instrument groups and native tracks in one multichannel render pass.
@@ -200,6 +204,19 @@ These two actions give the plugins a fresh start without restarting anything:
 Offline is not the same as bypass: REAPER fully unloads the plugin, and bringing it back online makes it search for its preserved instance again, just like a normal startup. So when the instances are disconnected, run `CTRLVE set offline` and then `CTRLVE bring online` once; they reconnect by themselves. No track selection is needed; both actions always scan every `CTRLVE` track in the project.
 
 This is also useful for templates that are pre-wired for VEpro but not always needed. Keep the `CTRLVE` plugins offline and the project opens without trying to connect to VEpro at all. When you do need the external instruments, run `CTRLVE bring online` and everything hooks up again.
+
+For day-to-day work, `Choose Tracks`, the `D` prefix toggle, and `Sync vepro online` manage this automatically per active `M` track: only the `CTRLVE` instances that are in use stay online.
+
+### Sync vepro online
+Reconciles the `Vienna Ensemble Pro` plugins on `CTRLVE` tracks with the active `M` tracks in the project. No track selection is required.
+
+- An `M` track is active when it does not have the `D` prefix.
+- The `CTRLVE` instance an `M` track needs is found from the `M` track's sends to its `CTRLVE` track.
+- `CTRLVE` tracks with at least one active `M` track sending to them are brought online.
+- `CTRLVE` tracks with no active `M` track sending to them are taken offline.
+- Plugins already in the desired state are left alone.
+
+This uses REAPER's FX offline/online state only and does not call the VE Pro API or CLI.
 
 ### VEPro selftest
 Read-only diagnostic. Scans every `M` track and resolves its VE Pro instance, MIDI bus, instrument channel, title, and enabled state. It reports confidence classes such as `MATCH`, `PREFIX-DROPPED`, `RENAMED`, `NO_SEND`, `NO_CHANNEL`, and `AMBIGUOUS_CHANNEL`.
@@ -264,11 +281,12 @@ Key functions:
 
 ### `jg_MCTM_CTRLVE.lua`
 
-Shared offline/online switch for the `Vienna Ensemble Pro` plugin on `CTRLVE` tracks.
+Shared offline/online switch for the `Vienna Ensemble Pro` plugin on `CTRLVE` tracks. All operations use REAPER's FX offline/online state only and do not require the VE Pro API or CLI.
 
 Key functions:
 
 - `set_offline()` / `bring_online()` -> take the plugin offline or bring it back online on every `CTRLVE` track
+- `sync_active({ action_name = ... })` -> bring `CTRLVE` plugins online when an active `M` track sends to that track, and take tracks offline when no active `M` track references them. Active means an `M` track without the `D` prefix; the `M` track's sends identify the needed `CTRLVE` track.
 
 ### `jg_MCTM_VEPro.lua`
 

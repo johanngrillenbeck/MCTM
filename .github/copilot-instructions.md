@@ -14,6 +14,9 @@ This repository contains Lua scripts for REAPER to manage large orchestral templ
   - `jg_MCTM_VEPro.lua`: VE Pro API client, channel resolver, enable/disable, and sync.
     - `probe()`, `resolve(midi_track, base_name)`, `read_channel(instance_id, channel_id)`
     - `set_enabled(instance_id, channel_id, desired)`, `sync(jobs, { dry_run = ... })`
+  - `jg_MCTM_CTRLVE.lua`: REAPER-only online/offline manager for `Vienna Ensemble Pro` plugins on `CTRLVE` tracks.
+    - `set_offline()`, `bring_online()`, `sync_active({ action_name = ... })`
+    - `sync_active` brings `CTRLVE` plugins online when an active `M` track (no `D` prefix) sends to that track, and takes unused ones offline. It does not use the VE Pro API/CLI.
   - `jg_MCTM_Freeze.lua`: shared freeze/unfreeze logic for external `A`/`M` groups and native/whole-track targets.
     - `freeze_selected()`, `unfreeze_selected()`: unified paths used by `jg_MCTM_Freeze tracks.lua` and `jg_MCTM_Unfreeze tracks.lua`.
     - `freeze_external_selected()`, `unfreeze_external_selected()`: compatibility paths used by `jg_MCTM_Freeze M to A.lua` and `jg_MCTM_Unfreeze A and restore M.lua`.
@@ -86,6 +89,8 @@ MCTM uses the VE Pro 8 local JSON API through `vepro-api-cli.exe`. The old `/Dis
 ### Actions
 - `jg_MCTM_VEPro selftest.lua`: read-only mapping report. Writes `<resource>/Scripts/jg_MCTM_vepro_selftest.tsv`.
 - `jg_MCTM_VEPro sync selected.lua`: dry-run plan + confirmation, then sync selected `M` tracks. Writes `<resource>/Scripts/jg_MCTM_vepro_sync_test.tsv`.
+- `jg_MCTM_Sync vepro online.lua`: reconciles `CTRLVE` plugin online/offline state against active `M` track sends. No selection required.
+- `jg_MCTM_CTRLVE bring online.lua` / `jg_MCTM_CTRLVE set offline.lua`: explicit all-`CTRLVE` plugin online/offline switch.
 
 ## Typical Data Flows
 - Collect track labels (from REAPER or provided lists).
@@ -96,10 +101,10 @@ MCTM uses the VE Pro 8 local JSON API through `vepro-api-cli.exe`. The old `/Dis
 - Write back labels using `mctm.format_label(prefixes, name)` when renaming.
 
 ## Script Patterns & Examples
-- **Choosing tracks**: Read all track labels, build instrument *groups* via `groupKey`, present selection UI (ReaImGui in `jg_MCTM_Choose tracks.lua`) and apply selection by toggling groups. Apply builds one VE Pro job per group with an `M` track and calls `V.sync` once for the full checkbox state. The VE Pro call happens after `Undo_EndBlock` and `PreventUIRefresh(-1)`.
+- **Choosing tracks**: Read all track labels, build instrument *groups* via `groupKey`, present selection UI (ReaImGui in `jg_MCTM_Choose tracks.lua`) and apply selection by toggling groups. Apply builds one VE Pro job per group with an `M` track and calls `V.sync` once for the full checkbox state. After that it calls `C.sync_active` (`jg_MCTM_CTRLVE`) to bring needed `CTRLVE` plugins online and unused ones offline. The VE Pro channel call happens after `Undo_EndBlock` and `PreventUIRefresh(-1)`.
 - **Building from CSV**: Build track groups from `..._INSTRUMENTS.csv`. Supports continuation rows (rows where the `CTRL` column is empty) to define multi-audio child returns for the most recently-seen parent instrument.
-- **Toggle visibility/prefix**: Parse label → modify prefixes (e.g., add/remove `D`) → reformat via `format_label` → set track name. The standalone toggle action then calls `V.sync` for the selected groups. When called from `Choose tracks`, `_G.MCTM_SUPPRESS_VEPRO_SYNC` prevents a per-batch sync, and `_G.MCTM_FORCE_D_STATE` forces the intended target state.
-- **VE Pro activation**: Use `V.resolve` / `V.set_enabled` / `V.sync`. Never write `/Disable` envelopes or search envelope names. Enable via `channel/forceenable`, disable via `channel/patch`, and verify by `channelId`.
+- **Toggle visibility/prefix**: Parse label → modify prefixes (e.g., add/remove `D`) → reformat via `format_label` → set track name. The standalone toggle action then calls `V.sync` for the selected groups and `C.sync_active` for all `CTRLVE` tracks. When called from `Choose tracks`, `_G.MCTM_SUPPRESS_VEPRO_SYNC` prevents the per-batch syncs, and `_G.MCTM_FORCE_D_STATE` forces the intended target state.
+- **VE Pro activation**: Use `V.resolve` / `V.set_enabled` / `V.sync` for VE Pro channels. Never write `/Disable` envelopes or search envelope names. Enable via `channel/forceenable`, disable via `channel/patch`, and verify by `channelId`. For whole-instance onlining/offlining use `jg_MCTM_CTRLVE` (`TrackFX_SetOffline`), not VE Pro API calls.
 
 Example label flow:
 ```lua

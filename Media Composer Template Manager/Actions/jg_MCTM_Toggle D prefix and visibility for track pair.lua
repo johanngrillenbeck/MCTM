@@ -212,5 +212,21 @@ if not _G.MCTM_SUPPRESS_VEPRO_SYNC then
             end
         end
     end
+
+    -- Bring needed CTRLVE plugins online and take unused ones offline.
+    -- This uses REAPER's FX offline/online state only; no VE Pro API needed.
+    local ok_ctrlve, C = pcall(require, "jg_MCTM_CTRLVE")
+    if not ok_ctrlve or not C then
+        reaper.ShowConsoleMsg("[MCTM] Could not load jg_MCTM_CTRLVE: " .. tostring(C) .. "\n")
+    else
+        local ok_sync, sync_err = pcall(C.sync_active, {
+            action_name = "Toggle D prefix",
+        })
+        if not ok_sync then
+            reaper.ShowConsoleMsg(
+                "[MCTM] Toggle D prefix CTRLVE sync error: " .. tostring(sync_err) .. "\n"
+            )
+        end
+    end
 end
 

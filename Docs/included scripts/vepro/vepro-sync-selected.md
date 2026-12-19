@@ -1,7 +1,7 @@
 ---
 title: VEPro sync selected
 layout: default
-nav_order: 3
+nav_order: 4
 parent: VE Pro Scripts
 ---
 

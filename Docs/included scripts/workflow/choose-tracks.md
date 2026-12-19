@@ -18,4 +18,6 @@ Apply Selection also reconciles the corresponding VE Pro channels:
 - unchecked groups are disabled,
 - already-correct channels are left alone.
 
-The VE Pro work happens after the REAPER undo block and UI freeze, so track changes remain undoable and are not mixed with external state.
+After applying the selection, the `Vienna Ensemble Pro` plugins on the `CTRLVE` tracks are synchronized as well: instances needed by at least one active `M` track (found through the `M` track's sends) are brought online, and instances with no active `M` track referencing them are taken offline to save CPU.
+
+The VE Pro channel work happens after the REAPER undo block and UI freeze, so track changes remain undoable and are not mixed with external state. The `CTRLVE` online/offline sync uses REAPER's FX state and does not need the VE Pro API or CLI.

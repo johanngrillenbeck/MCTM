@@ -29,6 +29,10 @@ MCTM can enable and disable VE Pro channels directly through the VE Pro 8 local 
 - **Disable:** `channel/patch` with `enabled=false`.
 - Every write is verified by re-reading the channel by `channelId`.
 
+## Instance online/offline
+
+Separately from the VE Pro channel API, MCTM can unload whole VE Pro instances by switching the `Vienna Ensemble Pro` plugin on `CTRLVE` tracks offline/online through REAPER's FX offline state. Offline drops an instance to 0% CPU; bringing it online reconnects the preserved instance by name. Active `M` tracks (without the `D` prefix) determine which `CTRLVE` tracks are needed via their sends. `Choose Tracks`, the `D` prefix toggle, and `Sync vepro online` reconcile this automatically, and do not require the CLI or local API for that part.
+
 ## Configuration
 
 The module reads these REAPER ExtState values from the `MCTM` section:

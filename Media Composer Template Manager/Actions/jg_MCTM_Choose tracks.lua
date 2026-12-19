@@ -34,6 +34,12 @@ if not ok_vepro or not V then
     return
 end
 V.reset_cache()
+
+local ok_ctrlve, C = pcall(require, "jg_MCTM_CTRLVE")
+if not ok_ctrlve or not C then
+    reaper.ShowConsoleMsg("Could not require 'jg_MCTM_CTRLVE': " .. tostring(C) .. "\n")
+    return
+end
 local selected_groups = {}
 local show_window = true  -- Fenster-Status
 local last_routing_error_fingerprint = nil
@@ -556,6 +562,19 @@ function loop()
                             ),
                             "MCTM VE Pro sync",
                             0
+                        )
+                    end
+                end
+
+                -- Connect only the CTRLVE plugin instances the active M tracks
+                -- need; take unused ones offline to save CPU.
+                if not failed then
+                    local ok_ctrlve_sync, ctrlve_err = pcall(C.sync_active, {
+                        action_name = "Choose Tracks",
+                    })
+                    if not ok_ctrlve_sync then
+                        reaper.ShowConsoleMsg(
+                            "[MCTM] Choose Tracks CTRLVE sync error: " .. tostring(ctrlve_err) .. "\n"
                         )
                     end
                 end
